@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pulse Grid — Mini App</title>
+  <!-- SDK oficial de Telegram Mini Apps -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        <span id="app-title">Pulse Grid</span>
+      </div>
+      <div class="lang-switch">
+        <button data-lang="es" class="lang-btn active">ES</button>
+        <button data-lang="en" class="lang-btn">EN</button>
+      </div>
+    </header>
+
+    <main id="screen-home" class="screen active">
+      <div class="card hero">
+        <p class="eyebrow" data-i18n="eyebrow">DESAFÍO DIARIO</p>
+        <h1 data-i18n="headline">Reacciona rápido y sube en el ranking</h1>
+        <p class="sub" data-i18n="subtitle">Toca los cuadros iluminados antes de que se acabe el tiempo.</p>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat-label" data-i18n="best">Mejor</span>
+            <span class="stat-value" id="home-best">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label" data-i18n="lives">Vidas</span>
+            <span class="stat-value" id="home-lives">3</span>
+          </div>
+        </div>
+        <button id="btn-play" class="btn primary" data-i18n="play">Jugar ahora</button>
+        <button id="btn-ad" class="btn ghost" data-i18n="watchAd">+1 vida (Anuncio)</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 data-i18n="rankingTitle">Top Ranking</h2>
+          <span class="badge" data-i18n="season">Semanal</span>
+        </div>
+        <ul id="leaderboard" class="leaderboard"></ul>
+      </div>
+    </main>
+
+    <main id="screen-game" class="screen">
+      <div class="hud">
+        <div class="hud-item">
+          <span data-i18n="score">Puntos</span>
+          <strong id="game-score">0</strong>
+        </div>
+        <div class="hud-item">
+          <span data-i18n="time">Tiempo</span>
+          <strong id="game-time">20s</strong>
+        </div>
+      </div>
+      <div id="grid" class="grid"></div>
+      <button id="btn-back" class="btn ghost small" data-i18n="exit">Salir</button>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
