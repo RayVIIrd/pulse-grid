@@ -178,12 +178,15 @@ async function fetchLeaderboard() {
       `${SUPABASE_URL}/rest/v1/scores?select=user_id,name,score&order=score.desc&limit=10`,
       {
         headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
+          apikey: SUPABASE_KEY
         }
       }
     );
-    if (!res.ok) return;
+    if (!res.ok) {
+      const errText = await res.text();
+      console.warn('Error Supabase (GET):', res.status, errText);
+      return;
+    }
     const data = await res.json();
     if (Array.isArray(data) && data.length > 0) {
       leaderboard = data.map((row) => ({
@@ -200,11 +203,10 @@ async function fetchLeaderboard() {
 
 async function submitScore(newScore) {
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/scores?on_conflict=user_id`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/scores?on_conflict=user_id`, {
       method: 'POST',
       headers: {
         apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
         'Content-Type': 'application/json',
         Prefer: 'resolution=merge-duplicates'
       },
@@ -215,9 +217,17 @@ async function submitScore(newScore) {
         updated_at: new Date().toISOString()
       })
     });
+    if (!res.ok) {
+      const errText = await res.text();
+      console.warn('Error Supabase (POST):', res.status, errText);
+      showToast(`Error al guardar: ${res.status}`);
+      return;
+    }
+    showToast('¡Puntuación guardada en el ranking!');
     await fetchLeaderboard();
   } catch (err) {
     console.warn('Error guardando score:', err);
+    showToast('Error de conexión con el ranking');
   }
 }
 
@@ -783,8 +793,6 @@ applyLang(state.lang);
 updateStatsUI();
 renderRanking();
 fetchLeaderboard();
-
-// ---------- Inicialización ----------
 injectStaticIcons();
 buildGrid();
 applyLang(state.lang);
