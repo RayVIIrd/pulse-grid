@@ -1,5 +1,5 @@
 // ============================================================
-// Pulse Grid — Telegram Mini App (Pixel-Art Retro Edition)
+// Pulse Grid — Telegram Mini App (Pixel-Art Retro + Supabase)
 // ============================================================
 
 const tg = window.Telegram?.WebApp;
@@ -8,7 +8,11 @@ if (tg) {
   tg.expand();
 }
 
-// ---------- Iconos SVG Pixel-Art (reemplazan emojis) ----------
+// ---------- Configuración Supabase ----------
+const SUPABASE_URL = 'https://xvsoodhsqjmluixsnvep.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_aZWd4CD8e9ogrjIxI_j9jw_BwbxjA09';
+
+// ---------- Iconos SVG Pixel-Art ----------
 const ICONS = {
   bolt: `<svg viewBox="0 0 12 14" width="26" height="26" shape-rendering="crispEdges">
     <path d="M7 0h3v1H9v2H8v2h3v2h-1v1H9v1H8v1H7v1H6v1H5v2H3v-2h1v-2h1V8H2V6h1V5h1V4h1V3h1V1h1V0z" fill="#ffd24d"/>
@@ -126,15 +130,25 @@ const STORAGE = {
   best: 'pulse_grid_best_v2',
   lives: 'pulse_grid_lives_v2',
   lang: 'pulse_grid_lang_v2',
-  sound: 'pulse_grid_sound_v2'
+  sound: 'pulse_grid_sound_v2',
+  uid: 'pulse_grid_uid_v2'
 };
 
 const playerName = tg?.initDataUnsafe?.user?.first_name || 'Ray';
+const playerId = String(
+  tg?.initDataUnsafe?.user?.id ||
+  localStorage.getItem(STORAGE.uid) ||
+  (() => {
+    const id = 'guest_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem(STORAGE.uid, id);
+    return id;
+  })()
+);
 
 let state = {
   lang: localStorage.getItem(STORAGE.lang) || 'es',
   sound: localStorage.getItem(STORAGE.sound) !== 'off',
-  bestScore: parseInt(localStorage.getItem(STORAGE.best), 10) || 34,
+  bestScore: parseInt(localStorage.getItem(STORAGE.best), 10) || 0,
   lives: (() => {
     const saved = localStorage.getItem(STORAGE.lives);
     return saved === null ? 2 : parseInt(saved, 10);
@@ -146,20 +160,66 @@ let state = {
   multiplier: 1,
   timeLeft: 20,
   maxTime: 20,
-  tiles: Array(9).fill(null), // { type: 'normal'|'gold'|'trap', timeoutId }
+  tiles: Array(9).fill(null),
   timerInterval: null,
   spawnTimeout: null,
   lastTickAt: 0,
   lastOverdriveBeep: 0
 };
 
-// Ranking base (conecta aquí Supabase cuando quieras ranking global real)
-const baseLeaderboard = [
-  { name: 'Alex', score: 37, isMe: false },
-  { name: playerName, score: state.bestScore, isMe: true },
-  { name: 'Nora', score: 19, isMe: false },
-  { name: 'Leo', score: 14, isMe: false }
+let leaderboard = [
+  { name: playerName, score: state.bestScore, isMe: true }
 ];
+
+// ---------- Funciones de Supabase (Ranking Global) ----------
+async function fetchLeaderboard() {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/scores?select=user_id,name,score&order=score.desc&limit=10`,
+      {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        }
+      }
+    );
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      leaderboard = data.map((row) => ({
+        name: row.name,
+        score: row.score,
+        isMe: row.user_id === playerId
+      }));
+      renderRanking();
+    }
+  } catch (err) {
+    console.warn('Error cargando ranking:', err);
+  }
+}
+
+async function submitScore(newScore) {
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/scores?on_conflict=user_id`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({
+        user_id: playerId,
+        name: playerName,
+        score: newScore,
+        updated_at: new Date().toISOString()
+      })
+    });
+    await fetchLeaderboard();
+  } catch (err) {
+    console.warn('Error guardando score:', err);
+  }
+}
 
 // ---------- Referencias DOM ----------
 const $ = (id) => document.getElementById(id);
@@ -218,7 +278,6 @@ function playTone(freq, endFreq, duration, type = 'triangle', volume = 0.14, del
   osc.stop(now + duration + 0.02);
 }
 
-// Escala pentatónica para que los combos suenen cada vez más adictivos
 const COMBO_NOTES = [440, 493.88, 554.37, 659.25, 739.99, 880, 987.77, 1108.73];
 
 function sfxHit(streak) {
@@ -317,8 +376,7 @@ function applyLang(lang) {
 }
 
 function renderRanking() {
-  const rows = baseLeaderboard
-    .map((item) => (item.isMe ? { ...item, score: state.bestScore, name: playerName } : item))
+  const rows = [...leaderboard]
     .sort((a, b) => b.score - a.score)
     .slice(0, 4);
 
@@ -457,7 +515,6 @@ function activateRandomTile(forcedType = null) {
   const lifetime = type === 'gold' ? Math.max(480, params.lifetime - 120) : params.lifetime;
 
   const timeoutId = setTimeout(() => {
-    // Si expira un cuadro normal, rompe la racha
     const expired = state.tiles[idx];
     clearTile(idx);
     if (state.running && expired && expired.type === 'normal') {
@@ -513,7 +570,6 @@ function handleTileTap(index, el) {
   const active = state.tiles[index];
 
   if (!active) {
-    // Toque en vacío: rompe combo y quita un poco de tiempo
     sfxMiss();
     haptic('light');
     resetStreak();
@@ -557,7 +613,6 @@ function handleTileTap(index, el) {
   hudScore.textContent = state.score;
   updatePhasePill();
 
-  // Mantener ritmo fluido tras acertar
   if (state.tiles.every((t) => t === null || t.type === 'trap')) {
     activateRandomTile('normal');
   }
@@ -647,6 +702,7 @@ function endGame() {
     localStorage.setItem(STORAGE.best, state.bestScore);
     sfxRecord();
     haptic('success');
+    submitScore(state.score);
   } else {
     sfxMiss();
   }
@@ -679,11 +735,10 @@ function goHome() {
   screenGame.classList.remove('active');
   screenLobby.classList.add('active');
   updateStatsUI();
-  renderRanking();
+  fetchLeaderboard();
 }
 
 // ---------- Hook de Anuncio Recompensado (+1 Vida) ----------
-// Sustituye esta función por el SDK real de AdsGram o Monetag cuando monetices
 function watchRewardedAd() {
   ensureAudio();
   const dict = I18N[state.lang];
@@ -720,6 +775,14 @@ document.querySelectorAll('.lang-btn').forEach((btn) => {
     applyLang(btn.dataset.lang);
   });
 });
+
+// ---------- Inicialización ----------
+injectStaticIcons();
+buildGrid();
+applyLang(state.lang);
+updateStatsUI();
+renderRanking();
+fetchLeaderboard();
 
 // ---------- Inicialización ----------
 injectStaticIcons();
