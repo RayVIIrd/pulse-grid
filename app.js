@@ -1,5 +1,5 @@
 // ============================================================
-// Pulse Grid — Telegram Mini App (Retro Pixel UI + Gameplay)
+// Pulse Grid — Telegram Mini App (Pixel-Art Retro Edition)
 // ============================================================
 
 const tg = window.Telegram?.WebApp;
@@ -8,12 +8,44 @@ if (tg) {
   tg.expand();
 }
 
+// ---------- Iconos SVG Pixel-Art (reemplazan emojis) ----------
 const ICONS = {
-  soundOn: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+  bolt: `<svg viewBox="0 0 12 14" width="26" height="26" shape-rendering="crispEdges">
+    <path d="M7 0h3v1H9v2H8v2h3v2h-1v1H9v1H8v1H7v1H6v1H5v2H3v-2h1v-2h1V8H2V6h1V5h1V4h1V3h1V1h1V0z" fill="#ffd24d"/>
+    <path d="M6 2h1v2H6V2zM5 4h1v2H5V4zM4 6h4v1H4V6z" fill="#fff3b0"/>
+  </svg>`,
+  trophy: `<svg viewBox="0 0 14 14" width="26" height="26" shape-rendering="crispEdges">
+    <path d="M3 1h8v1h2v3h-1v1h-1v1h-1v2H8v2h2v1H4v-1h2V9H4V7H3V6H2V5H1V2h2V1z" fill="#ffd24d"/>
+    <path d="M2 3v2h1V3H2zm9 0v2h1V3h-1z" fill="#c99214"/>
+    <path d="M4 2h3v4H5V5H4V2z" fill="#fff2a6"/>
+    <path d="M3 12h8v1H3v-1z" fill="#9c6c06"/>
+  </svg>`,
+  trophySm: `<svg viewBox="0 0 14 14" width="20" height="20" shape-rendering="crispEdges">
+    <path d="M3 1h8v1h2v3h-1v1h-1v1h-1v2H8v2h2v1H4v-1h2V9H4V7H3V6H2V5H1V2h2V1z" fill="#ffd24d"/>
+    <path d="M2 3v2h1V3H2zm9 0v2h1V3h-1z" fill="#c99214"/>
+    <path d="M4 2h3v4H5V5H4V2z" fill="#fff2a6"/>
+  </svg>`,
+  heart: (size = 24) => `<svg viewBox="0 0 13 12" width="${size}" height="${size}" shape-rendering="crispEdges">
+    <path d="M2 1h3v1h1v1h1V2h1V1h3v1h1v1h1v3h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8H2V7H1V6H0V3h1V2h1V1z" fill="#ff476f"/>
+    <path d="M2 2h2v1H2V2zM1 3h1v2H1V3z" fill="#ff9cb2"/>
+    <path d="M10 3h1v2h-1V3zM6 9h1v1H6V9z" fill="#b31d41"/>
+  </svg>`,
+  crown: (fill, hi, shade) => `<svg viewBox="0 0 14 11" width="20" height="16" shape-rendering="crispEdges">
+    <path d="M1 2h2v2h2V2h1V0h2v2h1v2h2V2h2v8H1V2z" fill="${fill}"/>
+    <path d="M6 1h2v2H6V1zM2 3h1v2H2V3zm9 0h1v2h-1V3z" fill="${hi}"/>
+    <path d="M1 9h12v1H1V9z" fill="${shade}"/>
+  </svg>`,
+  trapX: `<svg viewBox="0 0 12 12" width="32" height="32" shape-rendering="crispEdges">
+    <path d="M2 1h2v2h1v1h2V3h1V1h2v2H9v1H8v1H7v2h1v1h1v1h1v2H8V9H7V8H5v1H4v2H2V9h1V8h1V7h1V5H4V4H3V3H2V1z" fill="#ffe0e7"/>
+  </svg>`,
+  goldStar: `<svg viewBox="0 0 13 13" width="30" height="30" shape-rendering="crispEdges">
+    <path d="M6 0h1v3h2v1h4v2h-2v2h1v4h-2v-1H8v-1H5v1H3v1H1V8h1V6H0V4h4V3h2V0z" fill="#fff8d6"/>
+  </svg>`,
+  soundOn: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
     <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/>
     <path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>
   </svg>`,
-  soundOff: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+  soundOff: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
     <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/>
     <path d="M16 9l5 6M21 9l-5 6"/>
   </svg>`
@@ -99,7 +131,7 @@ const STORAGE = {
 
 const playerName = tg?.initDataUnsafe?.user?.first_name || 'Ray';
 
-const state = {
+let state = {
   lang: localStorage.getItem(STORAGE.lang) || 'es',
   sound: localStorage.getItem(STORAGE.sound) !== 'off',
   bestScore: parseInt(localStorage.getItem(STORAGE.best), 10) || 34,
@@ -114,14 +146,14 @@ const state = {
   multiplier: 1,
   timeLeft: 20,
   maxTime: 20,
-  tiles: Array(9).fill(null),
+  tiles: Array(9).fill(null), // { type: 'normal'|'gold'|'trap', timeoutId }
   timerInterval: null,
   spawnTimeout: null,
   lastTickAt: 0,
   lastOverdriveBeep: 0
 };
 
-// Ranking base (sustituye por Supabase cuando quieras ranking global real)
+// Ranking base (conecta aquí Supabase cuando quieras ranking global real)
 const baseLeaderboard = [
   { name: 'Alex', score: 37, isMe: false },
   { name: playerName, score: state.bestScore, isMe: true },
@@ -186,10 +218,12 @@ function playTone(freq, endFreq, duration, type = 'triangle', volume = 0.14, del
   osc.stop(now + duration + 0.02);
 }
 
+// Escala pentatónica para que los combos suenen cada vez más adictivos
 const COMBO_NOTES = [440, 493.88, 554.37, 659.25, 739.99, 880, 987.77, 1108.73];
 
 function sfxHit(streak) {
-  const base = COMBO_NOTES[Math.min(streak, COMBO_NOTES.length - 1)];
+  const idx = Math.min(streak, COMBO_NOTES.length - 1);
+  const base = COMBO_NOTES[idx];
   playTone(base, base * 1.18, 0.09, 'triangle', 0.16);
   playTone(base * 2, base * 2.1, 0.06, 'sine', 0.05);
 }
@@ -250,6 +284,16 @@ function showToast(msg) {
 }
 
 // ---------- Render de UI ----------
+function injectStaticIcons() {
+  $('icon-bolt').innerHTML = ICONS.bolt;
+  $('icon-trophy-stat').innerHTML = ICONS.trophy;
+  $('icon-heart-stat').innerHTML = ICONS.heart(26);
+  $('icon-heart-ad').innerHTML = ICONS.heart(15);
+  $('icon-heart-go').innerHTML = ICONS.heart(15);
+  $('icon-trophy-rank').innerHTML = ICONS.trophySm;
+  updateSoundButton();
+}
+
 function updateSoundButton() {
   soundToggleBtn.innerHTML = state.sound ? ICONS.soundOn : ICONS.soundOff;
   soundToggleBtn.classList.toggle('muted', !state.sound);
@@ -278,20 +322,22 @@ function renderRanking() {
     .sort((a, b) => b.score - a.score)
     .slice(0, 4);
 
-  const rowClasses = ['gold', 'silver', 'bronze', 'normal'];
+  const crowns = [
+    ICONS.crown('#ffd24d', '#fff2a6', '#c99214'),
+    ICONS.crown('#a7c7e7', '#e8f4ff', '#5f82a6'),
+    ICONS.crown('#e09155', '#ffd0a8', '#995324')
+  ];
 
   rankingList.innerHTML = rows
     .map((r, i) => {
-      const cls = rowClasses[i] || 'normal';
+      const cls = i < 3 ? `top-${i + 1}` : '';
       const meCls = r.isMe ? 'is-me' : '';
-      const posText = i < 3 ? String(i + 1) : `#${i + 1}`;
-      const medal = i < 3 ? '👑' : '';
+      const pos = i < 3 ? crowns[i] : `#${i + 1}`;
       return `
-        <div class="player-row ${cls} ${meCls}">
-          <span class="position">${posText}</span>
-          <span class="medal">${medal}</span>
-          <span class="player-name">${r.name}</span>
-          <strong class="points">${r.score} pts</strong>
+        <div class="rank-row ${cls} ${meCls}">
+          <span class="rank-pos">${pos}</span>
+          <span class="rank-name">${r.name}</span>
+          <span class="rank-pts">${r.score} pts</span>
         </div>
       `;
     })
@@ -301,10 +347,12 @@ function renderRanking() {
 function updateStatsUI() {
   bestScoreEl.textContent = state.bestScore;
   livesCountEl.textContent = state.lives;
-  hudLives.textContent = '♥'.repeat(Math.min(state.lives, 5));
+  hudLives.innerHTML = Array.from({ length: Math.min(state.lives, 5) })
+    .map(() => ICONS.heart(14))
+    .join('');
 }
 
-// ---------- Cuadrícula 3x3 ----------
+// ---------- Construcción de la cuadrícula 3x3 ----------
 function buildGrid() {
   gameGrid.innerHTML = '';
   for (let i = 0; i < 9; i++) {
@@ -328,7 +376,7 @@ function clearTile(index) {
   const el = gameGrid.children[index];
   if (el) {
     el.className = 'tile';
-    el.textContent = '';
+    el.innerHTML = '';
   }
 }
 
@@ -402,13 +450,14 @@ function activateRandomTile(forcedType = null) {
 
   const el = gameGrid.children[idx];
   el.className = `tile active-${type}`;
-  if (type === 'trap') el.textContent = '×';
-  else if (type === 'gold') el.textContent = '★';
-  else el.textContent = '';
+  if (type === 'trap') el.innerHTML = ICONS.trapX;
+  else if (type === 'gold') el.innerHTML = ICONS.goldStar;
+  else el.innerHTML = '';
 
   const lifetime = type === 'gold' ? Math.max(480, params.lifetime - 120) : params.lifetime;
 
   const timeoutId = setTimeout(() => {
+    // Si expira un cuadro normal, rompe la racha
     const expired = state.tiles[idx];
     clearTile(idx);
     if (state.running && expired && expired.type === 'normal') {
@@ -464,6 +513,7 @@ function handleTileTap(index, el) {
   const active = state.tiles[index];
 
   if (!active) {
+    // Toque en vacío: rompe combo y quita un poco de tiempo
     sfxMiss();
     haptic('light');
     resetStreak();
@@ -475,7 +525,7 @@ function handleTileTap(index, el) {
   const type = active.type;
   clearTile(index);
   el.classList.add('hit-flash');
-  setTimeout(() => el.classList.remove('hit-flash'), 200);
+  setTimeout(() => el.classList.remove('hit-flash'), 220);
 
   if (type === 'trap') {
     sfxTrap();
@@ -495,7 +545,7 @@ function handleTileTap(index, el) {
     state.timeLeft = Math.min(state.maxTime + 4, state.timeLeft + 1.5);
     sfxGold();
     haptic('medium');
-    spawnFloatingText(el, `+${gain} +1.5s`, 'gold');
+    spawnFloatingText(el, `+${gain} · +1.5s`, 'gold');
   } else {
     const gain = state.multiplier;
     state.score += gain;
@@ -507,6 +557,7 @@ function handleTileTap(index, el) {
   hudScore.textContent = state.score;
   updatePhasePill();
 
+  // Mantener ritmo fluido tras acertar
   if (state.tiles.every((t) => t === null || t.type === 'trap')) {
     activateRandomTile('normal');
   }
@@ -632,6 +683,7 @@ function goHome() {
 }
 
 // ---------- Hook de Anuncio Recompensado (+1 Vida) ----------
+// Sustituye esta función por el SDK real de AdsGram o Monetag cuando monetices
 function watchRewardedAd() {
   ensureAudio();
   const dict = I18N[state.lang];
@@ -670,7 +722,7 @@ document.querySelectorAll('.lang-btn').forEach((btn) => {
 });
 
 // ---------- Inicialización ----------
-updateSoundButton();
+injectStaticIcons();
 buildGrid();
 applyLang(state.lang);
 updateStatsUI();
