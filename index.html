@@ -2,68 +2,182 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pulse Grid — Mini App</title>
-  <!-- SDK oficial de Telegram Mini Apps -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pulse Grid</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app" id="app">
+    <!-- Barra superior limpia (sin barra falsa de Telegram) -->
+    <header class="top-bar">
       <div class="brand">
-        <span class="dot"></span>
-        <span id="app-title">Pulse Grid</span>
+        <span class="brand-dot"></span>
+        <span class="brand-name">Pulse Grid</span>
       </div>
-      <div class="lang-switch">
-        <button data-lang="es" class="lang-btn active">ES</button>
-        <button data-lang="en" class="lang-btn">EN</button>
+      <div class="top-controls">
+        <button id="sound-toggle" class="icon-btn" type="button" aria-label="Sonido" title="Sonido">
+          <!-- Icono SVG controlado por JS -->
+        </button>
+        <div class="lang-toggle" role="group" aria-label="Idioma">
+          <button class="lang-btn active" data-lang="es" type="button">ES</button>
+          <button class="lang-btn" data-lang="en" type="button">EN</button>
+        </div>
       </div>
     </header>
 
-    <main id="screen-home" class="screen active">
-      <div class="card hero">
-        <p class="eyebrow" data-i18n="eyebrow">DESAFÍO DIARIO</p>
-        <h1 data-i18n="headline">Reacciona rápido y sube en el ranking</h1>
-        <p class="sub" data-i18n="subtitle">Toca los cuadros iluminados antes de que se acabe el tiempo.</p>
+    <!-- PANTALLA 1: LOBBY -->
+    <main id="screen-lobby" class="screen active">
+      <section class="pixel-card hero-card">
+        <!-- Esquinas pixel-art SVG -->
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+
+        <div class="hero-icon" id="icon-bolt" aria-hidden="true"></div>
+
+        <div class="challenge-kicker">
+          <span class="line"></span>
+          <span data-i18n="dailyChallenge">DESAFÍO DIARIO</span>
+          <span class="line"></span>
+        </div>
+
+        <h1 class="hero-title" data-i18n="heroTitle">Reacciona rápido y sube en el ranking</h1>
+        <p class="hero-desc" data-i18n="heroDesc">Toca los cuadros iluminados antes de que se acabe el tiempo.</p>
+
         <div class="stats-row">
-          <div class="stat">
-            <span class="stat-label" data-i18n="best">Mejor</span>
-            <span class="stat-value" id="home-best">0</span>
+          <div class="stat-pill">
+            <div class="stat-icon" id="icon-trophy-stat" aria-hidden="true"></div>
+            <div class="stat-meta">
+              <span class="stat-label" data-i18n="bestLabel">MEJOR</span>
+              <span class="stat-value gold" id="best-score">34</span>
+            </div>
           </div>
-          <div class="stat">
-            <span class="stat-label" data-i18n="lives">Vidas</span>
-            <span class="stat-value" id="home-lives">3</span>
+          <div class="stat-pill">
+            <div class="stat-icon" id="icon-heart-stat" aria-hidden="true"></div>
+            <div class="stat-meta">
+              <span class="stat-label" data-i18n="livesLabel">VIDAS</span>
+              <span class="stat-value red" id="lives-count">2</span>
+            </div>
           </div>
         </div>
-        <button id="btn-play" class="btn primary" data-i18n="play">Jugar ahora</button>
-        <button id="btn-ad" class="btn ghost" data-i18n="watchAd">+1 vida (Anuncio)</button>
-      </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 data-i18n="rankingTitle">Top Ranking</h2>
-          <span class="badge" data-i18n="season">Semanal</span>
+        <button id="play-btn" class="btn-play" type="button">
+          <svg class="play-triangle" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">
+            <path d="M2 1h2v1h2v1h2v1h2v2H8v1H6v1H4v1H2V1z" fill="currentColor" />
+          </svg>
+          <span data-i18n="playBtn">JUGAR AHORA!</span>
+        </button>
+
+        <button id="ad-btn" class="btn-ad" type="button">
+          <span class="ad-heart" id="icon-heart-ad" aria-hidden="true"></span>
+          <span data-i18n="adBtn">+1 Vida (Anuncio)</span>
+        </button>
+      </section>
+
+      <section class="pixel-card ranking-card">
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+
+        <div class="ranking-header">
+          <div class="ranking-title-wrap">
+            <span class="ranking-trophy" id="icon-trophy-rank" aria-hidden="true"></span>
+            <h2 class="ranking-title" data-i18n="rankingTitle">Top Ranking</h2>
+          </div>
+          <span class="ranking-badge" data-i18n="rankingPeriod">Semanal</span>
         </div>
-        <ul id="leaderboard" class="leaderboard"></ul>
-      </div>
+
+        <div class="ranking-list" id="ranking-list"></div>
+      </section>
     </main>
 
-    <main id="screen-game" class="screen">
+    <!-- PANTALLA 2: JUEGO -->
+    <section id="screen-game" class="screen">
       <div class="hud">
-        <div class="hud-item">
-          <span data-i18n="score">Puntos</span>
-          <strong id="game-score">0</strong>
+        <div class="hud-box">
+          <span class="hud-label" data-i18n="scoreLabel">PUNTOS</span>
+          <span class="hud-value" id="hud-score">0</span>
         </div>
-        <div class="hud-item">
-          <span data-i18n="time">Tiempo</span>
-          <strong id="game-time">20s</strong>
+        <div class="hud-box combo-box" id="combo-box">
+          <span class="hud-label" data-i18n="comboLabel">COMBO</span>
+          <span class="hud-value gold" id="hud-combo">x1</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label" data-i18n="timeLabel">TIEMPO</span>
+          <span class="hud-value cyan" id="hud-time">20.0s</span>
         </div>
       </div>
-      <div id="grid" class="grid"></div>
-      <button id="btn-back" class="btn ghost small" data-i18n="exit">Salir</button>
-    </main>
+
+      <div class="timer-track" aria-hidden="true">
+        <div class="timer-fill" id="timer-fill"></div>
+      </div>
+
+      <div class="difficulty-strip">
+        <span class="phase-pill" id="phase-pill">FASE 1 · CALENTAMIENTO</span>
+        <span class="lives-inline" id="hud-lives"></span>
+      </div>
+
+      <div class="grid-wrap" id="grid-wrap">
+        <div class="grid" id="game-grid"></div>
+        <div class="floating-layer" id="floating-layer" aria-hidden="true"></div>
+      </div>
+
+      <div class="legend-bar">
+        <span class="legend-item"><i class="dot cyan"></i><span data-i18n="legNormal">+1 Pulso</span></span>
+        <span class="legend-item"><i class="dot gold"></i><span data-i18n="legGold">+3 / +1.5s</span></span>
+        <span class="legend-item"><i class="dot red"></i><span data-i18n="legTrap">Evitar</span></span>
+      </div>
+
+      <button id="exit-btn" class="btn-secondary" type="button" data-i18n="exitBtn">Salir</button>
+    </section>
+
+    <!-- OVERLAY: FIN DE PARTIDA -->
+    <div id="gameover-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="go-title">
+      <div class="pixel-card modal-card">
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+
+        <div class="go-badge" id="go-badge">FIN DE PARTIDA</div>
+        <h2 class="go-title" id="go-title">34 pts</h2>
+        <p class="go-sub" id="go-sub"></p>
+
+        <div class="stats-row go-stats">
+          <div class="stat-pill compact">
+            <div class="stat-meta">
+              <span class="stat-label" data-i18n="bestLabel">MEJOR</span>
+              <span class="stat-value gold" id="go-best">34</span>
+            </div>
+          </div>
+          <div class="stat-pill compact">
+            <div class="stat-meta">
+              <span class="stat-label" data-i18n="maxComboLabel">RACHA MÁX</span>
+              <span class="stat-value cyan" id="go-streak">0</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="retry-btn" class="btn-play" type="button" data-i18n="retryBtn">JUGAR OTRA VEZ</button>
+        <button id="go-ad-btn" class="btn-ad" type="button">
+          <span class="ad-heart" id="icon-heart-go" aria-hidden="true"></span>
+          <span data-i18n="adBtn">+1 Vida (Anuncio)</span>
+        </button>
+        <button id="go-home-btn" class="btn-secondary" type="button" data-i18n="homeBtn">Volver al menú</button>
+      </div>
+    </div>
   </div>
+
+  <!-- Toast de aviso -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
