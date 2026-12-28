@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Pulse Grid</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet" />
@@ -21,9 +22,7 @@
         <span class="brand-name">Pulse Grid</span>
       </div>
       <div class="top-controls">
-        <button id="sound-toggle" class="icon-btn" type="button" aria-label="Sonido" title="Sonido">
-          <!-- Icono SVG controlado por JS -->
-        </button>
+        <button id="sound-toggle" class="icon-btn" type="button" aria-label="Sonido" title="Sonido"></button>
         <div class="lang-toggle" role="group" aria-label="Idioma">
           <button class="lang-btn active" data-lang="es" type="button">ES</button>
           <button class="lang-btn" data-lang="en" type="button">EN</button>
@@ -34,7 +33,6 @@
     <!-- PANTALLA 1: LOBBY -->
     <main id="screen-lobby" class="screen active">
       <section class="pixel-card hero-card">
-        <!-- Esquinas pixel-art SVG -->
         <span class="corner tl" aria-hidden="true"></span>
         <span class="corner tr" aria-hidden="true"></span>
         <span class="corner bl" aria-hidden="true"></span>
@@ -56,7 +54,7 @@
             <div class="stat-icon" id="icon-trophy-stat" aria-hidden="true"></div>
             <div class="stat-meta">
               <span class="stat-label" data-i18n="bestLabel">MEJOR</span>
-              <span class="stat-value gold" id="best-score">34</span>
+              <span class="stat-value gold" id="best-score">0</span>
             </div>
           </div>
           <div class="stat-pill">
@@ -148,14 +146,14 @@
         <span class="corner br" aria-hidden="true"></span>
 
         <div class="go-badge" id="go-badge">FIN DE PARTIDA</div>
-        <h2 class="go-title" id="go-title">34 pts</h2>
+        <h2 class="go-title" id="go-title">0 pts</h2>
         <p class="go-sub" id="go-sub"></p>
 
         <div class="stats-row go-stats">
           <div class="stat-pill compact">
             <div class="stat-meta">
               <span class="stat-label" data-i18n="bestLabel">MEJOR</span>
-              <span class="stat-value gold" id="go-best">34</span>
+              <span class="stat-value gold" id="go-best">0</span>
             </div>
           </div>
           <div class="stat-pill compact">
@@ -176,7 +174,6 @@
     </div>
   </div>
 
-  <!-- Toast de aviso -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
