@@ -1,5 +1,5 @@
 // ============================================================
-// Pulse Grid — Telegram Mini App (Pixel-Art Retro + Supabase)
+// Pulse Grid — Telegram Mini App (Pixel-Art + Supabase + AdsGram)
 // ============================================================
 
 const tg = window.Telegram?.WebApp;
@@ -8,9 +8,10 @@ if (tg) {
   tg.expand();
 }
 
-// ---------- Configuración Supabase ----------
+// ---------- Configuración Supabase y AdsGram ----------
 const SUPABASE_URL = 'https://xvsoodhsqjmluixsnvep.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_aZWd4CD8e9ogrjIxI_j9jw_BwbxjA09';
+const ADSGRAM_BLOCK_ID = '68532';
 
 // ---------- Iconos SVG Pixel-Art ----------
 const ICONS = {
@@ -84,6 +85,9 @@ const I18N = {
     noLives: 'Sin vidas. Mira un anuncio para +1 vida.',
     adGranted: '+1 vida añadida',
     adLoading: 'Cargando anuncio...',
+    adFailed: 'Anuncio cancelado o no disponible.',
+    sdkMissing: 'SDK de anuncios no cargó. Recarga la app.',
+    scoreSaved: '¡Puntuación guardada en el ranking!',
     gameOverBadge: 'FIN DE PARTIDA',
     newRecordBadge: '¡NUEVO RÉCORD!',
     nearMiss: (diff) => `¡Estuviste a solo ${diff} pts de tu récord!`,
@@ -117,6 +121,9 @@ const I18N = {
     noLives: 'No lives left. Watch an ad for +1 life.',
     adGranted: '+1 life added',
     adLoading: 'Loading ad...',
+    adFailed: 'Ad cancelled or unavailable.',
+    sdkMissing: 'Ad SDK failed to load. Please reload.',
+    scoreSaved: 'Score saved to leaderboard!',
     gameOverBadge: 'GAME OVER',
     newRecordBadge: 'NEW RECORD!',
     nearMiss: (diff) => `You were only ${diff} pts from your record!`,
@@ -223,7 +230,7 @@ async function submitScore(newScore) {
       showToast(`Error al guardar: ${res.status}`);
       return;
     }
-    showToast('¡Puntuación guardada en el ranking!');
+    showToast(I18N[state.lang].scoreSaved);
     await fetchLeaderboard();
   } catch (err) {
     console.warn('Error guardando score:', err);
@@ -748,19 +755,34 @@ function goHome() {
   fetchLeaderboard();
 }
 
-// ---------- Hook de Anuncio Recompensado (+1 Vida) ----------
-function watchRewardedAd() {
+// ---------- Anuncio Recompensado AdsGram (+1 Vida) ----------
+function grantExtraLife() {
+  state.lives += 1;
+  localStorage.setItem(STORAGE.lives, state.lives);
+  updateStatsUI();
+  sfxGold();
+  haptic('success');
+  showToast(I18N[state.lang].adGranted);
+}
+
+async function watchRewardedAd() {
   ensureAudio();
   const dict = I18N[state.lang];
-  showToast(dict.adLoading);
-  setTimeout(() => {
-    state.lives += 1;
-    localStorage.setItem(STORAGE.lives, state.lives);
-    updateStatsUI();
-    sfxGold();
-    haptic('success');
-    showToast(dict.adGranted);
-  }, 500);
+
+  if (!window.Adsgram) {
+    showToast(dict.sdkMissing);
+    return;
+  }
+
+  try {
+    const AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+    showToast(dict.adLoading);
+    await AdController.show();
+    grantExtraLife();
+  } catch (err) {
+    console.warn('AdsGram error/cancel:', err);
+    showToast(dict.adFailed);
+  }
 }
 
 // ---------- Eventos ----------
@@ -793,8 +815,3 @@ applyLang(state.lang);
 updateStatsUI();
 renderRanking();
 fetchLeaderboard();
-injectStaticIcons();
-buildGrid();
-applyLang(state.lang);
-updateStatsUI();
-renderRanking();
